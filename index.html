@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>高齢者レスキュー | 試作版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1e9;color:#243b35;font-family:system-ui,-apple-system,"Noto Sans",sans-serif;overscroll-behavior:none}main{max-width:1050px;margin:auto;padding:18px 20px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}h1{font-size:25px;margin:0;letter-spacing:.02em}.sub{font-size:12px;color:#60746a;margin:3px 0 0}.mode{display:flex;gap:6px}button{font:inherit;font-weight:700;border:1px solid #b5c4b8;border-radius:9px;background:#fff;color:#344d42;padding:9px 14px;cursor:pointer;touch-action:manipulation}button:hover{background:#e8f0e8}button:focus-visible{outline:3px solid #1c826c;outline-offset:2px}.mode button[aria-pressed=true]{background:#245b4a;color:white;border-color:#245b4a}.hud{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:9px}.metric{background:white;border:1px solid #d5ddd3;border-radius:10px;padding:8px 13px;min-width:0}.metric small{display:block;font-size:11px;font-weight:700;color:#697e70}.metric strong{font-size:21px;line-height:1.5;white-space:nowrap}.status strong{font-size:16px;display:block;line-height:31px}.frame{position:relative;border-radius:13px;overflow:hidden;background:#d6e4c8;border:1px solid #b4c4ae;box-shadow:0 3px 14px #254a3514}canvas{display:block;width:100%;height:auto;touch-action:none}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#183a2b26;padding:12px}.overlay[hidden]{display:none}.dialog{width:min(435px,94%);padding:25px 24px;text-align:center;border-radius:15px;background:#fffcf4;box-shadow:0 12px 50px #10291f40}.dialog h2{margin:0 0 8px;font-size:24px}.dialog p{font-size:14px;line-height:1.7;margin:4px 0 15px}.dialog button{background:#245b4a;color:white;min-width:140px;padding:11px 24px;border:none}.legend{display:flex;gap:15px;flex-wrap:wrap;align-items:center;font-size:12px;margin:10px 0;color:#4f6358}.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:4px;vertical-align:-2px;border:1px solid #0002}.foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.help{font-size:12px;color:#60746a}.controls{display:flex;gap:6px;align-items:center}.notice{height:24px;text-align:center;font-size:13px;font-weight:700;color:#315747;margin-top:5px}.warn{color:#b23c30}
+@media(pointer:coarse),(max-width:700px){main{padding:10px 8px}header{display:block}h1{font-size:21px}.mode{margin-top:10px}.mode button{flex:1;padding:8px;font-size:12px}.hud{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}.metric{padding:5px 7px}.metric strong{font-size:17px}.status strong{font-size:12px;line-height:25px}.metric small{font-size:10px}.legend{gap:9px;font-size:10px}.help{font-size:11px}.dialog{padding:15px}.dialog h2{font-size:18px}.dialog p{font-size:12px;margin-bottom:9px}.dialog button{font-size:13px;padding:8px 15px}}
+ .difficulty{display:flex;align-items:center;gap:8px;margin:0 0 12px}.difficulty>span{font-weight:700;font-size:13px;margin-right:5px;white-space:nowrap}.difficulty .mode{flex:1}.difficulty button{flex:1;font-size:13px;padding:8px 10px}.difficulty button b{font-size:16px;margin-right:4px}.status strong{font-size:14px}.metric small{white-space:nowrap}
+@media(pointer:coarse),(max-width:700px){.difficulty{gap:5px;margin:10px 0 8px}.difficulty>span{font-size:11px;margin:0}.difficulty .mode{margin:0;gap:3px}.difficulty button{font-size:10px;padding:6px 3px}.difficulty button b{font-size:13px;margin-right:1px}.metric.status strong{font-size:12px}}
+ 
+#world{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#world:active{cursor:grabbing}
+.touch-zone{display:none;align-items:center;justify-content:center;min-height:66px;border:1px dashed #9cb3a1;border-radius:10px;background:#e2ebdf;color:#48644f;text-align:center;font-size:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.touch-zone b{display:block;font-size:13px;color:#315c46}
+.joystick{position:fixed;left:0;top:0;z-index:100;transform:translate(-50%,-50%);width:100px;height:100px;border-radius:50%;border:2px solid #ffffffb3;background:#193b3350;box-shadow:0 0 0 1px #213d2b55;pointer-events:none;touch-action:none}
+.joystick[hidden]{display:none}
+.joy-knob{position:absolute;left:50%;top:50%;width:42px;height:42px;border:2px solid #ffffffd9;border-radius:50%;background:#286448c9;box-shadow:0 2px 8px #192d2e50;transform:translate(-50%,-50%)}
+.touch-help{display:none}
+@media(pointer:coarse),(max-width:700px){.touch-zone{display:flex;margin-top:6px}.touch-help{display:inline}.key-help{display:none}.notice{height:auto;min-height:19px;margin:3px 0;font-size:12px}.legend{margin:7px 0}.foot{flex-wrap:wrap}.controls button{padding:8px 11px;font-size:12px}}
+@media(orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ main.game-active{height:100dvh;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,19vw);grid-template-rows:auto auto 1fr auto;gap:5px;padding:5px;overflow:hidden}
+ main.game-active header,main.game-active .difficulty,main.game-active .legend{display:none}
+ main.game-active .frame{grid-column:1;grid-row:1/5;align-self:center;justify-self:center;width:min(100%,calc((100dvh - 12px)*1.40625))}
+ main.game-active .hud{grid-column:2;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:0}
+ main.game-active .metric{padding:4px 5px}
+ main.game-active .metric strong{font-size:15px}
+ main.game-active .metric small{font-size:9px}
+ main.game-active .status strong{font-size:11px;line-height:23px}
+ main.game-active .notice{grid-column:2;grid-row:2;font-size:11px;min-height:25px;line-height:1.25;margin:0;align-self:start}
+ main.game-active .touch-zone{display:flex;grid-column:2;grid-row:3;min-height:32px;height:100%;margin:0;padding:3px;font-size:10px;line-height:1.3}
+ main.game-active .touch-zone b{font-size:11px}
+ main.game-active .foot{grid-column:2;grid-row:4;display:block}
+ main.game-active .help{display:none}
+ main.game-active .controls{display:flex;gap:3px}
+ main.game-active .controls button{flex:1;padding:7px 2px;font-size:11px;white-space:nowrap}
+}
+.action-bar{display:flex;align-items:stretch;justify-content:flex-end;gap:8px;margin-top:7px}
+.action-bar .touch-zone{flex:1;margin:0}
+#whistle{min-width:160px;min-height:46px;background:#24624e;color:#fff;border:1px solid #174f3e;touch-action:none;user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 12px}
+#whistle:disabled,#whistle[aria-disabled="true"]{background:#dce3df;color:#54665f;border-color:#bfcac3;cursor:default}
+#whistle small{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(pointer:coarse),(max-width:700px){#whistle{min-width:112px;min-height:64px;font-size:15px}}
+@media(orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ main.game-active .action-bar{grid-column:2;grid-row:3;min-height:0;flex-direction:column;gap:4px;margin:0}
+ main.game-active .action-bar .touch-zone{flex:1;height:auto;min-height:24px}
+ main.game-active #whistle{width:100%;min-width:0;min-height:43px;font-size:13px;padding:3px}
+}
+.dialog{max-height:100%;overflow:auto}
+#ovpoints{font-size:32px;font-weight:800;color:#245b4a;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0 6px}
+#ovpoints[data-rank="negative"]{color:#a13e34}
+#ovpoints[data-rank="veteran"]{color:#927019}
+.dialog #ovrankcomment{font-weight:700;line-height:1.45;margin:5px 0 8px}
+@media(pointer:coarse),(max-width:700px){#ovpoints{font-size:25px}.dialog #ovrankcomment{margin:3px 0 5px}.dialog:has(#ovpoints:not([hidden])){padding:10px 13px}.dialog:has(#ovpoints:not([hidden])) h2{margin-bottom:3px}.dialog:has(#ovpoints:not([hidden])) #ovdesc{margin:4px 0 8px;line-height:1.4}}
+</style></head>
+<body><main id="gameMain">
+<header><div><h1>高齢者レスキュー</h1><p class="sub">見下ろし型アクション・試作版</p></div><nav class="mode" aria-label="マップ選択"><button id="large" aria-pressed="true">大規模施設集約</button><button id="small" aria-pressed="false">小規模施設乱立</button></nav></header>
+<div class="difficulty"><span>高齢化率</span><nav class="mode" aria-label="高齢化率で難易度を選択"><button data-rate="10" aria-pressed="false"><b>10%</b> 簡単</button><button data-rate="25" aria-pressed="true"><b>25%</b> 普通</button><button data-rate="50" aria-pressed="false"><b>50%</b> 難しい</button></nav></div>
+<section class="hud" aria-label="ゲーム状況">
+<div class="metric"><small id="netLabel">暫定スコア</small><strong id="net">0 点</strong></div><div class="metric"><small>事故件数</small><strong id="accidents" style="color:#b23c30">0 件</strong></div><div class="metric"><small>残り時間</small><strong id="time">1:00</strong></div><div class="metric"><small>施設収容人数</small><strong id="score">0 人</strong></div><div class="metric status"><small id="carryLabel">誘導中 0/2</small><strong id="carry">なし</strong></div><div class="metric"><small>街にいる人数</small><strong id="waiting">0 人</strong></div>
+</section>
+<div class="frame"><canvas id="world" width="900" height="640" aria-label="ゲームマップ"></canvas><div class="overlay" id="overlay"><div class="dialog"><h2 id="ovtitle"></h2><div id="ovpoints" hidden></div><p id="ovrankcomment" hidden></p><p id="ovdesc"></p><button id="start">ゲーム開始</button></div></div></div>
+<div class="action-bar"><div class="touch-zone" id="touchZone" aria-label="ジョイスティック操作エリア"><div><b>ここでも操作できます</b>指を置いてスライド</div></div><button id="whistle" type="button" disabled><span>笛を吹く</span><small id="whistleStatus">Space キー</small></button></div>
+<div id="notice" class="notice" role="status"> </div>
+<div class="legend"><span><i class="dot" style="background:#286e43"></i>プレイヤー</span><span><i class="dot" style="background:#d84b4b"></i>赤 ◆ 3〜5周で街区移動</span><span><i class="dot" style="background:#e6b33b"></i>黄 ● 追従型</span><span><i class="dot" style="background:#3981ce"></i>青 ▲ 高速直進・端で方向転換</span><span>🚗 車：接近すると停止</span><span>⚠ 陥没・漏水：通行止め <b id="closureCount"></b></span><span>施設の数字：受け入れ人数 / 定員</span><span>30秒：水道管破裂 / 45秒：雨（視認範囲は半径12人分）</span><span>⚠️ 緊急事態：全色の速度1.3倍・赤は逃げる・黄は車へ向かう・青は交差点で毎回曲がる</span></div>
+<div class="foot"><div class="help"><span class="key-help">矢印キー / WASD またはマップをドラッグして移動。 </span><span class="touch-help">マップや操作エリアをタッチして、指を動かすと移動。 </span>笛：半径10人分を2秒停止（再使用5秒・移動しながら使用可能）。接触で最大2人を案内。通常収容＋10点・緊急収容＋20点、事故−2点、終了時の未収容−5点。</div><div class="controls"><button id="pause" disabled>一時停止</button><button id="reset">やり直す</button></div></div>
+</main><div id="joystick" class="joystick" hidden aria-hidden="true"><div id="joyKnob" class="joy-knob"></div></div><script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('world'), ctx=canvas.getContext('2d'), W=900,H=640;
+const joystick={pointerId:null,source:null,originX:0,originY:0,x:0,y:0};
+const JOY_RADIUS=40,JOY_DEADZONE=5;
+function releaseJoystick(){
+ const source=joystick.source,id=joystick.pointerId;
+ joystick.pointerId=null;joystick.source=null;joystick.x=0;joystick.y=0;
+ $('joystick').hidden=true;$('joyKnob').style.transform='translate(-50%,-50%)';
+ try{if(source&&id!==null&&source.hasPointerCapture(id))source.releasePointerCapture(id);}catch(e){}
+}
+function moveJoystick(e){
+ if(e.pointerId!==joystick.pointerId)return;
+ if(e.cancelable)e.preventDefault();
+ const dx=e.clientX-joystick.originX,dy=e.clientY-joystick.originY,d=Math.hypot(dx,dy);
+ const visual=d?Math.min(d,JOY_RADIUS)/d:0;
+ $('joyKnob').style.transform='translate(-50%,-50%) translate('+dx*visual+'px,'+dy*visual+'px)';
+ const strength=d>JOY_DEADZONE?Math.min(1,(d-JOY_DEADZONE)/(JOY_RADIUS-JOY_DEADZONE)):0;
+ joystick.x=d?dx/d*strength:0;joystick.y=d?dy/d*strength:0;
+}
+function beginJoystick(e){
+ if(state!=='playing'||joystick.pointerId!==null||(e.pointerType==='mouse'&&e.button!==0))return;
+ if(e.cancelable)e.preventDefault();
+ joystick.pointerId=e.pointerId;joystick.source=e.currentTarget;joystick.originX=e.clientX;joystick.originY=e.clientY;joystick.x=0;joystick.y=0;
+ $('joystick').style.left=e.clientX+'px';$('joystick').style.top=e.clientY+'px';$('joystick').hidden=false;
+ try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}
+ moveJoystick(e);
+}
+function gameLayout(active){$('gameMain').classList.toggle('game-active',active);}
+const COLORS=['#d84b4b','#e6b33b','#3981ce'], DARK=['#9f3030','#9b6b09','#245b99'], NAMES=['赤','黄','青'], SYMBOL=['◆','●','▲'];
+const xs=Array.from({length:7},(_,i)=>30+i*140), ys=Array.from({length:5},(_,i)=>30+i*145);
+const RESCUE_POINTS=10, EMERGENCY_POINTS=20, ACCIDENT_PENALTY=2, UNHOUSED_PENALTY=5, CAR_STOP_RANGE=76, DURATION=60, MAX_PEOPLE=30, MAX_ESCORT=2;
+const PLAYER_RADIUS=10,WHISTLE_RANGE=PLAYER_RADIUS*2*10,WHISTLE_DURATION=2,WHISTLE_COOLDOWN=5,EMERGENCY_MIN=5,EMERGENCY_MAX=20,EMERGENCY_SPEED_MULTIPLIER=1.3;
+const personSpeed=p=>p.speed*(p.emergency?EMERGENCY_SPEED_MULTIPLIER:1);
+const BURST_TIME=30,RAIN_TIME=45,RAIN_VISIBILITY=240;
+let burstOccurred=false,raining=false,emergencyRescues=0;
+let whistleReadyAt=0,whistlePulse=null;
+const frozen=o=>elapsed<(o.frozenUntil||0);
+const DIFFICULTY={10:{name:'簡単',initial:2,interval:7,carMin:75,carMax:95},25:{name:'普通',initial:4,interval:3.6,carMin:100,carMax:125},50:{name:'難しい',initial:6,interval:2.4,carMin:145,carMax:170}};
+let rate=25,closures=[],closedEdges=new Set();
+const DAMAGE_PLAN=[[1,0,1,1],[4,2,5,2],[3,3,3,4],[1,1,2,1],[5,0,5,1],[4,3,5,3],[2,0,3,0],[2,2,2,3],[5,2,5,3],[0,2,1,2]];
+function edgeKey(a,b,c,d){return [a+','+b,c+','+d].sort().join('|');}
+const CAMPUS_STREETS=new Set([[3,0,3,1],[3,1,3,2],[2,1,3,1],[3,1,4,1]].map(e=>edgeKey(...e)));
+function edgeOpen(a,b,c,d){const key=edgeKey(a,b,c,d);return !closedEdges.has(key)&&!(mode==='large'&&CAMPUS_STREETS.has(key));}
+function nodeAvailable(c,r){return !(mode==='large'&&c===3&&r===1);}
+function closureFor(a,b,c,d,type='water',event=false){
+ const horizontal=b===d,x=(xs[a]+xs[c])/2,y=(ys[b]+ys[d])/2,w=horizontal?44:74,h=horizontal?74:44;
+ return {x:x-w/2,y:y-h/2,w,h,cx:x,cy:y,horizontal,type,event};
+}
+function makeDamage(){
+ closedEdges=new Set();closures=[];
+ const count={10:0,25:2,50:10}[rate];
+ for(let i=0;i<count;i++){
+   const [a,b,c,d]=DAMAGE_PLAN[i];
+   closedEdges.add(edgeKey(a,b,c,d));closures.push(closureFor(a,b,c,d,i%2===0?'hole':'water'));
+ }
+ $('closureCount').textContent=closures.length?closures.length+'か所':'なし';
+}
+function hitsBox(p,b,r=0){return p.x+r>b.x&&p.x-r<b.x+b.w&&p.y+r>b.y&&p.y-r<b.y+b.h;}
+function segmentHitsBox(a,z,b,r=0){
+ const n=Math.max(1,Math.ceil(dist(a,z)/5));
+ for(let i=0;i<=n;i++)if(hitsBox({x:a.x+(z.x-a.x)*i/n,y:a.y+(z.y-a.y)*i/n},b,r))return true;
+ return false;
+}
+function triggerBurst(){
+ const options=[];
+ for(let a=0;a<xs.length;a++)for(let b=0;b<ys.length;b++)for(const [c,d] of [[a+1,b],[a,b+1]]){
+   if(c>=xs.length||d>=ys.length||!edgeOpen(a,b,c,d))continue;
+   const key=edgeKey(a,b,c,d),box=closureFor(a,b,c,d,'water',true);
+   if(facilities.some(f=>hitsBox(f.entrance,box,30)))continue;
+   if([player,...people,...cars].some(p=>hitsBox(p,box,25)))continue;
+   // Avoid putting a barrier in a pedestrian's current road segment or escort trail.
+   const from={x:xs[a],y:ys[b]},to={x:xs[c],y:ys[d]};
+   if(people.some(p=>!player.carrying.includes(p)&&(box.horizontal?Math.abs(p.y-from.y)<.01&&p.x>from.x+.01&&p.x<to.x-.01:Math.abs(p.x-from.x)<.01&&p.y>from.y+.01&&p.y<to.y-.01)))continue;
+   if(people.some(p=>!player.carrying.includes(p)&&Number.isFinite(p.tx)&&Number.isFinite(p.ty)&&segmentHitsBox(p,{x:p.tx,y:p.ty},box,8)))continue;
+   if(player.carrying.some(p=>{let prev=p;for(const q of p.trail||[]){if(segmentHitsBox(prev,q,box,10))return true;prev=q;}return false;}))continue;
+   // Do not cut the road network in two.
+   closedEdges.add(key);const connected=nodePath([a,b],[c,d])!==null;closedEdges.delete(key);
+   if(connected)options.push({key,box});
+ }
+ if(!options.length)return false;
+ const {key,box}=options[Math.floor(Math.random()*options.length)];
+ closedEdges.add(key);closures.push(box);burstOccurred=true;
+ $('closureCount').textContent=closures.length+'か所';
+ notify('水道管破裂！ 新たな通行止め',true);
+ return true;
+}
+function updateFieldEvents(){
+ if(!burstOccurred&&elapsed+1e-7>=BURST_TIME)triggerBurst();
+ if(!raining&&elapsed+1e-7>=RAIN_TIME){raining=true;notify('雨が降り始めた！ 遠くの高齢者は色不明',true);}
+}
+function inClosure(x,y,r=0){return closures.some(b=>x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h);}
+function clearSegment(x,y,tx,ty,r=0){
+ const n=Math.max(1,Math.ceil(Math.hypot(tx-x,ty-y)/5));
+ for(let i=0;i<=n;i++){const px=x+(tx-x)*i/n,py=y+(ty-y)*i/n;if(inClosure(px,py,r)||facilities.some(f=>f.type===-1&&px+r>f.x&&px-r<f.x+f.w&&py+r>f.y&&py-r<f.y+f.h))return false;}
+ return true;
+}
+function nodePath(start,goal){
+ const queue=[[start]],seen=new Set([start.join(',')]);
+ for(let i=0;i<queue.length;i++){const path=queue[i],last=path[path.length-1];if(last[0]===goal[0]&&last[1]===goal[1])return path.slice(1);
+ for(const n of neighbors(...last)){const k=n.join(',');if(!seen.has(k)){seen.add(k);queue.push([...path,n]);}}}
+ return null;
+}
+function openBlocks(){
+ let result=[];for(let x=0;x<xs.length-1;x++)for(let y=0;y<ys.length-1;y++){const r=patrolRoute(x,y);if(r.every((a,i)=>edgeOpen(...a,...r[(i+1)%4])))result.push([x,y]);}return result;
+}
+let cars=[], accidentMarks=[], accidents=0, nextCar=5, trafficSeed=1;
+let mode='large',state='ready', facilities=[],buildings=[],parks=[], people=[],player,score,spawned,elapsed,nextSpawn,held=new Set(),message='',messageUntil=0,seed=1,deck=[],lastTs=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;}
+function makeTown(){
+ facilities=[];buildings=[];parks=[];
+ let spots=[[0,0,0],[3,0,1],[5,1,2],[1,3,2],[5,3,0],[0,3,1]];
+ if(mode==='large'){
+   spots=[];
+   // Reserve the upper central 2 x 2 blocks and their internal cross streets.
+   const x=xs[2]+20,y=ys[0]+20,w=xs[4]-xs[2]-40,h=ys[2]-ys[0]-40;
+   facilities.push({x,y,w,h,type:-1,cap:MAX_PEOPLE,count:0,entrance:{x:x+w/2,y:y+h+12}});
+ }
+ for(let r=0;r<4;r++)for(let c=0;c<6;c++){
+ if(mode==='large'&&r<2&&c>=2&&c<=3)continue;
+ let x=xs[c]+24,y=ys[r]+25,w=92,h=95,spot=spots.find(s=>s[0]===c&&s[1]===r);
+ if(spot){let big=spot[2]===-1;if(big){x-=4;y-=5;w+=8;h+=10}facilities.push({x,y,w,h,type:spot[2],cap:big?MAX_PEOPLE:5,count:0,entrance:{x:x+w/2,y:y+h+12}});}
+ else if((c+r*2)%5===2){parks.push({x,y,w,h});}
+ else{buildings.push({x:x+8,y:y+12,w:w-16,h:h-24,style:(c*3+r)%4});}
+ }
+}
+function reset(m=mode,r=rate){
+ rate=r;releaseJoystick();gameLayout(false);
+ mode=m;makeTown();makeDamage();seed=20261223;deck=shuffle(Array.from({length:MAX_PEOPLE},(_,i)=>i%3));people=[];player={x:450,y:610,carrying:[]};score=0;emergencyRescues=0;burstOccurred=false;raining=false;accidents=0;cars=[];accidentMarks=[];nextCar=5;trafficSeed=20261226;whistleReadyAt=0;whistlePulse=null;spawned=0;elapsed=0;nextSpawn=0;held.clear();message='';messageUntil=0;state='ready';
+ $('large').setAttribute('aria-pressed',String(mode==='large'));$('small').setAttribute('aria-pressed',String(mode==='small'));$('pause').disabled=true;$('pause').textContent='一時停止';
+ document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.rate)===rate)));
+ showOverlay((mode==='large'?'大規模施設集約':'小規模施設乱立')+'・高齢化率'+rate+'%',mode==='large'?('上部中央の大規模ケアキャンパスに全ての色の高齢者を案内しよう。定員は全色共通で30人。'+' 最大2人を同時に案内できます。車は接近すると停止します。通行止めは迂回してください。'):'街に分散した6施設の中から、空きのある同じ色の施設へ案内しよう。各施設の定員は5人。最大2人を同時に案内できます。車と通行止めに注意！','ゲーム開始');
+ updateHUD();draw();
+}
+function blowWhistle(){
+ if(state!=='playing'||elapsed<whistleReadyAt)return false;
+ whistleReadyAt=elapsed+WHISTLE_COOLDOWN;
+ whistlePulse={x:player.x,y:player.y,start:elapsed,until:elapsed+WHISTLE_DURATION};
+ let stoppedPeople=0,stoppedCars=0;
+ for(const p of people)if(dist(p,player)<=WHISTLE_RANGE){p.frozenUntil=elapsed+WHISTLE_DURATION;stoppedPeople++;}
+ for(const c of cars)if(dist(c,player)<=WHISTLE_RANGE){c.frozenUntil=elapsed+WHISTLE_DURATION;c.stopped=true;stoppedCars++;}
+ notify('笛！ 高齢者'+stoppedPeople+'人・車'+stoppedCars+'台を停止');updateHUD();return true;
+}
+function showOverlay(title,desc,button,result=null){
+ $('ovtitle').textContent=title;$('ovdesc').textContent=desc;$('start').textContent=button;
+ $('ovpoints').hidden=!result;$('ovrankcomment').hidden=!result;
+ $('ovpoints').textContent=result?result.points+' 点':'';
+ $('ovpoints').setAttribute('data-rank',result?result.key:'');
+ $('ovrankcomment').textContent=result?result.comment:'';
+ $('overlay').hidden=false;
+}
+function start(){if(state==='paused'){state='playing';$('overlay').hidden=true;$('pause').textContent='一時停止';updateHUD();return}if(state==='finished')reset();if(state==='ready'){state='playing';gameLayout(true);$('overlay').hidden=true;$('pause').disabled=false;for(let i=0;i<DIFFICULTY[rate].initial;i++)spawn();nextSpawn=DIFFICULTY[rate].interval;updateHUD();}}
+function pause(){if(state==='playing'){state='paused';held.clear();releaseJoystick();$('pause').textContent='再開';showOverlay('一時停止','ゲームを再開するまで時間は進みません。','再開');updateHUD()}else if(state==='paused')start();}
+function unplacedCount(){return spawned-score-accidents;}
+function totalScore(final=false){return score*RESCUE_POINTS+emergencyRescues*(EMERGENCY_POINTS-RESCUE_POINTS)-accidents*ACCIDENT_PENALTY-(final?unplacedCount()*UNHOUSED_PENALTY:0);}
+function scoreRank(points){
+ if(points<0)return {key:'negative',name:'スケッター',comment:'あなたは介護に向いてません'};
+ if(points<=50)return {key:'rookie',name:'新人介護士',comment:'もっと頑張って！'};
+ if(points<=100)return {key:'middle',name:'中堅介護士',comment:'手取りの割に頑張ってる！'};
+ return {key:'veteran',name:'ベテラン介護士',comment:'その調子でどんどん収容！'};
+}
+function finish(){
+ state='finished';held.clear();releaseJoystick();gameLayout(false);$('pause').disabled=true;
+ const points=totalScore(true),rank=scoreRank(points);
+ showOverlay('ランク：'+rank.name,`通常 ${score-emergencyRescues}人×10 ＋ 緊急 ${emergencyRescues}人×20 − 事故 ${accidents}件×2 − 未収容 ${unplacedCount()}人×5。`,'もう一度',{...rank,points});
+}
+function personRand(p){p.rng=(Math.imul(p.rng,1664525)+1013904223)>>>0;return p.rng/4294967296;}
+function setTarget(p,ci,ri){p.prev=[p.ci,p.ri];p.ci=ci;p.ri=ri;p.tx=xs[ci];p.ty=ys[ri];}
+function neighbors(ci,ri){return [[ci+1,ri],[ci-1,ri],[ci,ri+1],[ci,ri-1]].filter(([x,y])=>x>=0&&x<xs.length&&y>=0&&y<ys.length&&edgeOpen(ci,ri,x,y));}
+function spawn(){
+ if(spawned>=MAX_PEOPLE)return;
+ let ci=Math.floor(rand()*xs.length),ri=Math.floor(rand()*ys.length),type=deck[spawned],variation=rand();
+ if(!nodeAvailable(ci,ri)){const nearby=[[3,0],[2,1],[4,1],[3,2]];[ci,ri]=nearby[spawned%nearby.length];}
+ let p={x:xs[ci],y:ys[ri],ci,ri,type,speed:[34+variation*6,38+variation*8,68+variation*12][type],tx:xs[ci],ty:ys[ri],prev:null,id:spawned,rng:Math.floor(rand()*4294967296),following:false,emergency:false,emergencyAt:elapsed+EMERGENCY_MIN+Math.random()*(EMERGENCY_MAX-EMERGENCY_MIN),frozenUntil:0};
+ if(type===0){
+   const blocks=openBlocks(),near=blocks.filter(([x,y])=>patrolRoute(x,y).some(([a,b])=>a===ci&&b===ri));
+   const options=near.length?near:blocks;
+   if(!near.length){options.sort((a,b)=>Math.abs(a[0]+.5-ci)+Math.abs(a[1]+.5-ri)-Math.abs(b[0]+.5-ci)-Math.abs(b[1]+.5-ri));}
+   const [bx,by]=near.length?options[Math.floor(personRand(p)*options.length)]:options[0];
+   if(!near.length){const corner=patrolRoute(bx,by).sort((a,b)=>Math.abs(a[0]-ci)+Math.abs(a[1]-ri)-Math.abs(b[0]-ci)-Math.abs(b[1]-ri))[0];p.ci=corner[0];p.ri=corner[1];p.x=p.tx=xs[p.ci];p.y=p.ty=ys[p.ri];}
+   enterPatrol(p,bx,by);
+   // The first target selection occurs at spawn, before any edge is traversed.
+   p.routeSteps=-1;
+ }
+ if(type===2){const opts=neighbors(ci,ri),[nx,ny]=opts[Math.floor(personRand(p)*opts.length)];p.dirX=nx-ci;p.dirY=ny-ri;}
+ chooseTarget(p);people.push(p);spawned++;
+}
+function patrolRoute(bx,by){return [[bx,by],[bx+1,by],[bx+1,by+1],[bx,by+1]];}
+function enterPatrol(p,bx,by){
+ p.blockX=bx;p.blockY=by;p.route=patrolRoute(bx,by);
+ p.routeIndex=p.route.findIndex(([x,y])=>x===p.ci&&y===p.ri);
+ p.routeSteps=0;p.lapLimit=3+Math.floor(personRand(p)*3);p.transfer=null;
+}
+function validRoute(route){return route&&route.every((a,i)=>edgeOpen(...a,...route[(i+1)%route.length]));}
+function repairRedRoute(p){
+ const from=[p.ci,p.ri];
+ let best=null;
+ for(const block of openBlocks())for(const goal of patrolRoute(...block)){
+   const path=nodePath(from,goal);
+   if(path!==null&&(!best||path.length<best.path.length))best={block,path};
+ }
+ if(!best){const opts=neighbors(...from);if(opts.length)setTarget(p,...opts[0]);return false;}
+ if(best.path.length){p.transfer=best.block;p.transferPath=best.path;setTarget(p,...p.transferPath.shift());return false;}
+ enterPatrol(p,...best.block);return true;
+}
+function chooseRedTarget(p){
+ if(p.transfer){
+   const remaining=[[p.ci,p.ri],...p.transferPath];
+   if(!validRoute(patrolRoute(...p.transfer))||remaining.slice(1).some((n,i)=>!edgeOpen(...remaining[i],...n))){p.transfer=null;if(!repairRedRoute(p))return;}
+ }else if(!validRoute(p.route)){if(!repairRedRoute(p))return;}
+ if(p.transfer){
+   if(p.transferPath.length){setTarget(p,...p.transferPath.shift());return;}
+   enterPatrol(p,...p.transfer);
+ }else if(++p.routeSteps>=p.lapLimit*4){
+   const all=openBlocks().filter(([x,y])=>x!==p.blockX||y!==p.blockY);
+   const adj=all.filter(([x,y])=>Math.abs(x-p.blockX)+Math.abs(y-p.blockY)===1);
+   const options=adj.length?adj:all;
+   const block=options[Math.floor(personRand(p)*options.length)];
+   if(block){
+     const paths=patrolRoute(...block).map(goal=>nodePath([p.ci,p.ri],goal)).filter(Boolean).sort((a,b)=>a.length-b.length);
+     if(paths.length&&paths[0].length){p.transfer=block;p.transferPath=paths[0];setTarget(p,...p.transferPath.shift());return;}
+     if(paths.length)enterPatrol(p,...block);
+   }else p.routeSteps=0;
+ }
+ p.routeIndex=(p.routeIndex+1)%4;setTarget(p,...p.route[p.routeIndex]);
+}
+function chooseTarget(p){
+ if(p.type===0){chooseRedTarget(p);return;}
+ if(p.type===2){
+   const valid=(dx,dy)=>p.ci+dx>=0&&p.ci+dx<xs.length&&p.ri+dy>=0&&p.ri+dy<ys.length&&edgeOpen(p.ci,p.ri,p.ci+dx,p.ri+dy);
+   if(p.emergency||!valid(p.dirX,p.dirY)){
+     const dx=p.dirX,dy=p.dirY;
+     let choices=(p.emergency?[[-dy,dx],[dy,-dx]]:[[-dx,-dy],[-dy,dx],[dy,-dx]]).filter(([x,y])=>valid(x,y));
+     if(!choices.length)choices=[[-dx,-dy],[dx,dy]].filter(([x,y])=>valid(x,y));
+     if(!choices.length)return;
+     [p.dirX,p.dirY]=choices[Math.floor(personRand(p)*choices.length)];
+   }
+   setTarget(p,p.ci+p.dirX,p.ri+p.dirY);return;
+ }
+ const options=neighbors(p.ci,p.ri),filtered=options.filter(([x,y])=>!p.prev||x!==p.prev[0]||y!==p.prev[1]),arr=filtered.length?filtered:options;
+ setTarget(p,...arr[Math.floor(personRand(p)*arr.length)]);
+}
+function stepToward(p,x,y,maxStep,gap=0){
+ const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<=gap||d===0)return;
+ const step=Math.min(d-gap,maxStep);if(step<=0)return;
+ p.x+=dx/d*step;p.y+=dy/d*step;
+}
+function junctionOptions(p){
+ const xi=xs.findIndex(x=>Math.abs(x-p.x)<.001),yi=ys.findIndex(y=>Math.abs(y-p.y)<.001);
+ if(xi>=0&&yi>=0)return neighbors(xi,yi);
+ if(xi>=0){const next=ys.findIndex(y=>y>p.y);return [[xi,next-1],[xi,next]].filter(a=>a[1]>=0&&a[1]<ys.length);}
+ if(yi>=0){const next=xs.findIndex(x=>x>p.x);return [[next-1,yi],[next,yi]].filter(a=>a[0]>=0&&a[0]<xs.length);}
+ return [];
+}
+function canFollow(p,q){
+ const visited=new Set([p.id]);let current=q;
+ while(current){
+   if(visited.has(current.id))return false;
+   visited.add(current.id);
+   if(current.type!==1||current.followId==null)return true;
+   current=people.find(other=>other.id===current.followId);
+ }
+ return true;
+}
+// At a junction use the node itself; between junctions use the two road endpoints.
+function roadEnds(p){
+ const ci=xs.findIndex(x=>Math.abs(x-p.x)<.001),ri=ys.findIndex(y=>Math.abs(y-p.y)<.001);
+ if(ci>=0&&ri>=0)return [[ci,ri]];
+ return junctionOptions(p).filter(([c,r])=>nodeAvailable(c,r)&&clearSegment(p.x,p.y,xs[c],ys[r],6));
+}
+function fleePlayer(p,dt){
+ const ends=roadEnds(p);
+ const opts=ends.length===1&&Math.hypot(xs[ends[0][0]]-p.x,ys[ends[0][1]]-p.y)<.001?neighbors(...ends[0]):ends;
+ opts.sort((a,b)=>Math.hypot(xs[b[0]]-player.x,ys[b[1]]-player.y)-Math.hypot(xs[a[0]]-player.x,ys[a[1]]-player.y));
+ if(opts.length)stepToward(p,xs[opts[0][0]],ys[opts[0][1]],personSpeed(p)*dt);
+}
+function chaseCar(p,dt){
+ const target=cars.filter(c=>c.x>=0&&c.x<=W&&c.y>=0&&c.y<=H).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+ if(!target)return false;
+ p.followId=null;p.following=true;
+ // Project the traffic lane onto the walkable street centerline.
+ const q=target.horizontal?{x:clamp(target.x,xs[0],xs.at(-1)),y:ys.reduce((a,b)=>Math.abs(a-target.y)<Math.abs(b-target.y)?a:b)}:{x:xs.reduce((a,b)=>Math.abs(a-target.x)<Math.abs(b-target.x)?a:b),y:clamp(target.y,ys[0],ys.at(-1))};
+ if((Math.abs(p.x-q.x)<.001||Math.abs(p.y-q.y)<.001)&&clearSegment(p.x,p.y,q.x,q.y,6)){
+   stepToward(p,q.x,q.y,personSpeed(p)*dt);return true;
+ }
+ let best=null,bestCost=Infinity;
+ for(const a of roadEnds(p))for(const b of roadEnds(q)){
+   const path=nodePath(a,b);if(!path)continue;
+   const ax=xs[a[0]],ay=ys[a[1]],bx=xs[b[0]],by=ys[b[1]];
+   let cost=Math.hypot(ax-p.x,ay-p.y)+Math.hypot(bx-q.x,by-q.y),last=a;
+   for(const n of path){cost+=Math.hypot(xs[n[0]]-xs[last[0]],ys[n[1]]-ys[last[1]]);last=n;}
+   if(cost<bestCost){bestCost=cost;best=Math.hypot(ax-p.x,ay-p.y)>.001?{x:ax,y:ay}:path.length?{x:xs[path[0][0]],y:ys[path[0][1]]}:q;}
+ }
+ if(best)stepToward(p,best.x,best.y,personSpeed(p)*dt);
+ return true;
+}
+function movePerson(p,dt){
+ if(!p.emergency&&elapsed>=p.emergencyAt){p.emergency=true;p.followId=null;}
+ if(frozen(p))return;
+ if(p.emergency&&p.type===0){fleePlayer(p,dt);return;}
+ if(p.emergency&&p.type===1&&chaseCar(p,dt))return;
+ if(p.type===1){
+   // Follow the nearest freely walking senior within sight, without yellow-yellow chase loops.
+   const target=people.filter(q=>q!==p&&!player.carrying.includes(q)&&dist(p,q)<=130&&canFollow(p,q)).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+   if(target){
+     p.following=true;p.followId=target.id;
+     if(dist(p,target)<=22)return;
+     if(((Math.abs(p.x-target.x)<.001&&xs.some(x=>Math.abs(x-p.x)<.001))||(Math.abs(p.y-target.y)<.001&&ys.some(y=>Math.abs(y-p.y)<.001)))&&clearSegment(p.x,p.y,target.x,target.y,8)){stepToward(p,target.x,target.y,personSpeed(p)*dt,22);return;}
+     const opts=junctionOptions(p);const man=(x,y)=>Math.abs(target.x-x)+Math.abs(target.y-y);
+     opts.sort((a,b)=>(man(xs[a[0]],ys[a[1]])+Math.hypot(xs[a[0]]-p.x,ys[a[1]]-p.y))-(man(xs[b[0]],ys[b[1]])+Math.hypot(xs[b[0]]-p.x,ys[b[1]]-p.y)));
+     if(opts.length)stepToward(p,xs[opts[0][0]],ys[opts[0][1]],personSpeed(p)*dt);
+     return;
+   }
+   if(p.following){
+     p.following=false;p.followId=null;
+     const opts=junctionOptions(p);opts.sort((a,b)=>Math.hypot(xs[a[0]]-p.x,ys[a[1]]-p.y)-Math.hypot(xs[b[0]]-p.x,ys[b[1]]-p.y));
+     if(opts.length)setTarget(p,...opts[0]);
+   }
+ }
+ const step=personSpeed(p)*dt, d=Math.hypot(p.tx-p.x,p.ty-p.y);
+ if(d<=step){p.x=p.tx;p.y=p.ty;chooseTarget(p);}else stepToward(p,p.tx,p.ty,step);
+}
+function blocked(x,y,r=10){
+ if(x<r||x>W-r||y<r||y>H-r)return true;
+ return inClosure(x,y,r)||[...buildings,...facilities].some(b=>x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h);
+}
+function notify(msg,warn=false){if(!warn&&message.startsWith('交通事故')&&elapsed<messageUntil)return;message=msg;messageUntil=elapsed+2.4;$('notice').classList.toggle('warn',warn);}
+function trafficRand(){trafficSeed=(Math.imul(trafficSeed,1664525)+1013904223)>>>0;return trafficSeed/4294967296;}
+function spawnCar(){
+ let horizontal=trafficRand()<.5;const dir=trafficRand()<.5?1:-1;
+ const getLanes=h=>h?ys.filter((_,r)=>xs.slice(0,-1).every((_,c)=>edgeOpen(c,r,c+1,r))):xs.filter((_,c)=>ys.slice(0,-1).every((_,r)=>edgeOpen(c,r,c,r+1)));
+ let lanes=getLanes(horizontal);if(!lanes.length){horizontal=!horizontal;lanes=getLanes(horizontal);}if(!lanes.length)return;
+ const road=lanes[Math.floor(trafficRand()*lanes.length)];
+ const lane=dir*4, speed=DIFFICULTY[rate].carMin+trafficRand()*(DIFFICULTY[rate].carMax-DIFFICULTY[rate].carMin), paint=['#34445d','#f5f2e8','#926044','#59666a'][Math.floor(trafficRand()*4)];
+ cars.push({x:horizontal?(dir>0?-24:W+24):road-lane,y:horizontal?road+lane:(dir>0?-24:H+24),horizontal,dir,speed,paint,stopped:false});
+}
+function carHits(c,p){
+ const halfX=c.horizontal?19:9,halfY=c.horizontal?9:19;
+ const dx=Math.max(Math.abs(p.x-c.x)-halfX,0),dy=Math.max(Math.abs(p.y-c.y)-halfY,0);
+ return dx*dx+dy*dy<=8*8;
+}
+function updateTraffic(dt){
+ while(elapsed>=nextCar){spawnCar();nextCar+=8+trafficRand()*4;}
+ let lost=new Set();
+ for(const c of cars){
+   const dx=c.horizontal?c.dir*c.speed*dt:0,dy=c.horizontal?0:c.dir*c.speed*dt;
+   c.stopped=frozen(c)||inClosure(c.x+dx,c.y+dy,20)||dist(c,player)<=CAR_STOP_RANGE||Math.hypot(c.x+dx-player.x,c.y+dy-player.y)<=CAR_STOP_RANGE;
+   if(c.stopped||dt<=0)continue;
+   c.x+=dx;c.y+=dy;
+   for(const p of people){
+     if(lost.has(p)||!carHits(c,p))continue;
+     lost.add(p);accidents++;accidentMarks.push({x:p.x,y:p.y,until:elapsed+1.7});
+     player.carrying=player.carrying.filter(q=>q!==p);
+   }
+ }
+ if(lost.size){people=people.filter(p=>!lost.has(p));notify('交通事故！ −'+(lost.size*ACCIDENT_PENALTY)+'点',true);}
+ cars=cars.filter(c=>c.x>=-45&&c.x<=W+45&&c.y>=-45&&c.y<=H+45);
+ accidentMarks=accidentMarks.filter(m=>elapsed<m.until);
+}
+function followTrail(p,index,dt,waypoints){
+ if(!p.trail)p.trail=[{x:player.x,y:player.y}];
+ for(const point of waypoints){const last=p.trail[p.trail.length-1];if(dist(last,point)>.001)p.trail.push(point);}
+ if(frozen(p))return;
+ let length=0,prev=p;for(const q of p.trail){length+=dist(prev,q);prev=q;}
+ let step=Math.min(200*dt,Math.max(0,length-23*(index+1)));
+ while(step>0&&p.trail.length){
+   const q=p.trail[0],d=dist(p,q);
+   if(d<=step){p.x=q.x;p.y=q.y;p.trail.shift();step-=d;}else{stepToward(p,q.x,q.y,step);break;}
+ }
+ if(!p.trail.length)p.trail.push({x:player.x,y:player.y});
+}
+function tick(dt){
+ elapsed=Math.min(DURATION,elapsed+dt);
+ updateFieldEvents();
+ while(elapsed>=nextSpawn&&nextSpawn<DURATION&&spawned<MAX_PEOPLE){spawn();nextSpawn+=DIFFICULTY[rate].interval;}
+ for(const p of people)if(!player.carrying.includes(p))movePerson(p,dt);
+ let dx=Number(held.has('ArrowRight')||held.has('d'))-Number(held.has('ArrowLeft')||held.has('a')),dy=Number(held.has('ArrowDown')||held.has('s'))-Number(held.has('ArrowUp')||held.has('w'));
+ if(!dx&&!dy){dx=joystick.x;dy=joystick.y;}
+ const waypoints=[];
+ if(dx||dy){let l=Math.max(1,Math.hypot(dx,dy)),speed=player.carrying.length?135:215;dx=dx/l*speed*dt;dy=dy/l*speed*dt;let ox=player.x,oy=player.y;if(!blocked(ox+dx,oy)){player.x+=dx;waypoints.push({x:player.x,y:player.y});}if(!blocked(player.x,oy+dy)){player.y+=dy;waypoints.push({x:player.x,y:player.y});}}
+ for(let i=0;i<player.carrying.length;i++)followTrail(player.carrying[i],i,dt,waypoints);
+ updateTraffic(dt);
+ if(player.carrying.length<MAX_ESCORT){
+   const nearby=people.filter(p=>!player.carrying.includes(p)&&dist(p,player)<23&&clearSegment(p.x,p.y,player.x,player.y,6)).sort((a,b)=>dist(a,player)-dist(b,player));
+   for(const p of nearby.slice(0,MAX_ESCORT-player.carrying.length)){p.rescuedEmergency=!!p.emergency;p.emergency=false;p.followId=null;p.trail=[{x:player.x,y:player.y}];player.carrying.push(p);notify((p.rescuedEmergency?'緊急保護（収容＋20点）！ ':NAMES[p.type]+'の高齢者を案内中 ')+player.carrying.length+'/2');}
+ }
+ if(player.carrying.length){
+   for(const f of facilities){
+     if(dist(player,f.entrance)>22)continue;
+     const matches=player.carrying.filter(p=>f.type===-1||f.type===p.type);
+     if(!matches.length){if(elapsed>=messageUntil)notify('色の異なる施設です',true);continue;}
+     const available=matches.filter(p=>!frozen(p)||dist(p,f.entrance)<=22);
+     if(!available.length)continue;
+     const delivered=available.slice(0,f.cap-f.count);
+     if(!delivered.length){if(elapsed>=messageUntil)notify('満員です。別の施設へ',true);continue;}
+     const urgent=delivered.filter(p=>p.rescuedEmergency).length;
+     f.count+=delivered.length;score+=delivered.length;emergencyRescues+=urgent;
+     people=people.filter(p=>!delivered.includes(p));player.carrying=player.carrying.filter(p=>!delivered.includes(p));notify('保護完了！ ＋'+((delivered.length-urgent)*RESCUE_POINTS+urgent*EMERGENCY_POINTS)+'点');break;
+   }
+ }
+ if(elapsed>=DURATION||score+accidents===MAX_PEOPLE)finish();
+ updateHUD();
+}
+function updateHUD(){
+ const final=state==='finished',points=totalScore(final);$('netLabel').textContent=final?'最終スコア':'暫定スコア';$('net').textContent=points+' 点';$('net').style.color=points<0?'#b23c30':'';$('accidents').textContent=accidents+' 件';
+ let left=Math.max(0,Math.ceil(DURATION-elapsed));$('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ $('score').textContent=score+' 人';$('waiting').textContent=(people.length-player.carrying.length)+' 人';
+ $('carryLabel').textContent='誘導中 '+player.carrying.length+'/2';$('carry').textContent=player.carrying.length?player.carrying.map(p=>(p.rescuedEmergency?'★':SYMBOL[p.type])+NAMES[p.type]).join(' '):'なし';
+ $('carry').style.color=player.carrying.length===1?DARK[player.carrying[0].type]:'';
+ const cd=Math.max(0,whistleReadyAt-elapsed);
+ // Keep the action button's native pointer state stable during cooldown.
+ $('whistle').disabled=state!=='playing';
+ $('whistle').setAttribute('aria-disabled',String(state!=='playing'||cd>0));
+ $('whistleStatus').textContent=cd>0?'再使用まで '+(Math.ceil(cd*10)/10).toFixed(1)+'秒':state==='playing'?'使用可能 · Space':'Space キー';
+ $('notice').textContent=elapsed<messageUntil?message:([burstOccurred?'水道管破裂・通行止め':'',raining?'雨・視界不良':''].filter(Boolean).join(' / ')||' ');
+}
+function rect(x,y,w,h,color,r=0){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();}
+function line(x1,y1,x2,y2,color,width=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+function circle(x,y,r,color){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+function label(text,x,y,size,color='#fff',bold=true){ctx.font=(bold?'700 ':'400 ')+size+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,x,y);}
+function colorVisible(p){return !raining||dist(p,player)<=RAIN_VISIBILITY;}
+function person(p,isPlayer=false){const visible=isPlayer||colorVisible(p);let color=isPlayer?'#286e43':visible?COLORS[p.type]:'#818d93';circle(p.x,p.y+6,10,'#233c2930');rect(p.x-8,p.y-4,16,14,color,6);circle(p.x,p.y-7,7,isPlayer?'#efc69b':'#e9c7a9');ctx.beginPath();ctx.arc(p.x,p.y-8,6.5,Math.PI,2*Math.PI);ctx.fillStyle=isPlayer?'#26453b':'#f6f5ef';ctx.fill();if(isPlayer){circle(p.x,p.y-8,3,'#e9f9eb');label('自分',p.x,p.y+19,11,'#17432c');}else if(visible)label(SYMBOL[p.type],p.x,p.y+3,9,p.type===1?'#554315':'#fff');else label('?',p.x,p.y+3,11,'#f3f6f8');}
+function drawWarning(p){
+ const x=p.x,y=Math.max(10,p.y-23);
+ ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x+10,y+8);ctx.lineTo(x-10,y+8);ctx.closePath();
+ ctx.fillStyle='#ffd653';ctx.fill();ctx.strokeStyle='#6b4212';ctx.lineWidth=1.5;ctx.stroke();
+ label('!',x,y+2,13,'#51370f');
+}
+function drawFrozen(p){
+ ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.strokeStyle='#a7f3ff';ctx.lineWidth=2.5;ctx.stroke();
+ rect(p.x-8,p.y+12,16,12,'#e8fcff',3);label('Ⅱ',p.x,p.y+18,11,'#186b80');
+}
+function drawCar(c){
+ ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.horizontal?(c.dir>0?0:Math.PI):(c.dir>0?Math.PI/2:-Math.PI/2));
+ rect(-17,-11,34,22,'#24332e60',5);
+ for(const x of [-12,10]){rect(x-3,-11,6,4,'#25292a',1);rect(x-3,7,6,4,'#25292a',1);}
+ rect(-19,-9,38,18,c.paint,5);rect(-10,-7,17,14,'#b8d7db',3);
+ rect(-4,-7,5,14,c.paint,1);rect(13,-7,4,5,'#fff2bf',1);rect(13,2,4,5,'#fff2bf',1);
+ rect(-18,-7,4,5,c.stopped?'#ff3535':'#9f3333',1);rect(-18,2,4,5,c.stopped?'#ff3535':'#9f3333',1);
+ ctx.restore();
+ if(c.stopped){rect(c.x-14,c.y-26,28,13,frozen(c)?'#b9f4ff':'#fffde9',3);label('停止',c.x,c.y-19,10,frozen(c)?'#186b80':'#394f40');}
+}
+function weatherNoise(n){return ((Math.sin(n*127.1+311.7)*43758.5453)%1+1)%1;}
+function crack(x,y,scale,color='#514d43'){
+ const pts=[[0,0],[5,4],[3,11],[13,15],[11,22]];for(let i=1;i<pts.length;i++)line(x+pts[i-1][0]*scale,y+pts[i-1][1]*scale,x+pts[i][0]*scale,y+pts[i][1]*scale,color,1.5);
+ line(x+3*scale,y+11*scale,x-6*scale,y+14*scale,color,1);
+}
+function roughRoof(b,level,facility=false){
+ if(level===0)return;
+ const k=Math.floor(b.x*3+b.y*7);
+ if(level===1&&weatherNoise(k)>.48)return;
+ if(level===1){
+   rect(b.x+5+weatherNoise(k+4)*(b.w-21),b.y+8,13,7,'#67574740',3);
+   crack(b.x+b.w*.28,b.y+7,.7,'#514a4180');return;
+ }
+ if(facility){
+   for(let i=0;i<5;i++){
+     const x=b.x+4+weatherNoise(k+i*8)*(b.w-15),y=b.y+(i%2?b.h-12:4);
+     rect(x,y,10+weatherNoise(k+i*8+2)*7,7,'#483b2f80',2);
+   }
+   crack(b.x+5,b.y+7,.85,'#40372cec');crack(b.x+b.w-15,b.y+b.h-31,.85,'#40372cec');
+   return;
+ }
+ // Heavily damaged roofs: exposed dark interiors, missing panels and broken windows.
+ ctx.beginPath();ctx.moveTo(b.x+7,b.y+7);ctx.lineTo(b.x+b.w*.55,b.y+7);
+ ctx.lineTo(b.x+b.w*.62,b.y+19);ctx.lineTo(b.x+b.w*.45,b.y+30);ctx.lineTo(b.x+b.w*.18,b.y+24);ctx.lineTo(b.x+7,b.y+32);ctx.closePath();ctx.fillStyle='#36332d';ctx.fill();
+ for(let i=0;i<5;i++){const x=b.x+8+weatherNoise(k+i*8)*(b.w-22),y=b.y+14+weatherNoise(k+i*8+1)*(b.h-31);rect(x,y,10+weatherNoise(k+i*8+2)*9,6+weatherNoise(k+i*8+3)*6,i%2?'#635548':'#453b32',1);}
+ crack(b.x+b.w*.36,b.y+9,1.35,'#37312a');crack(b.x+b.w*.64,b.y+b.h*.46,.95,'#2f2b27');
+ for(let i=0;i<3;i++){let x=b.x+7+i*(b.w-18)/3,y=b.y+b.h-18;rect(x,y,12,11,'#282b28',1);line(x,y,x+12,y+11,'#b8a182',1);}
+}
+function drawClosure(b){
+ const {cx,cy,w,h,horizontal}=b;
+ ctx.save();ctx.translate(cx,cy);if(!horizontal)ctx.rotate(Math.PI/2);
+ const a=44,c=74;
+ rect(-a/2,-c/2,a,c,'#675c4c',4);
+ if(b.type==='hole'){
+   ctx.beginPath();[[-18,-25],[-8,-34],[11,-29],[18,-14],[17,15],[7,29],[-10,25],[-18,8]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='#302c27';ctx.fill();
+   line(-14,-23,-9,-29,'#ab8b64',4);line(14,15,6,25,'#9b7a58',4);
+   crack(-20,-31,.8,'#2e2924');crack(12,13,.65,'#2e2924');
+ }else{
+   rect(-19,-32,38,64,'#375d65',12);rect(-15,-29,31,58,'#6d99a2',10);
+   for(let i=0;i<3;i++)line(-13,-18+i*16,13,-18+i*16,'#bdd8d8',2);
+   rect(-6,-7,12,13,'#72756c',3);circle(0,-4,4,'#c4e1e0');
+ }
+ for(let side of [-1,1]){
+   rect(side*19-3,-37,6,74,'#ddae4b',2);
+   for(let i=0;i<7;i++)rect(side*19-3,-35+i*10,6,5,'#34352e',1);
+ }
+ ctx.restore();
+ rect(cx-17,cy-9,34,18,'#f0dfb5',3);label(b.event?'破裂':b.type==='hole'?'陥没':'漏水',cx,cy,11,'#382d26');
+}
+function drawCampus(f,wear){
+ const cx=f.x+f.w/2,cy=f.y+f.h/2-9,full=f.count===f.cap;
+ const lawn=wear===3?'#95946b':wear===1?'#b2c68a':'#b8db97';
+ const roof=wear===3?'#c8c2af':wear===1?'#eae5d6':'#fffdf0',glass=wear===3?'#67736e':'#719597';
+ // One landscaped site occupies the entire four-block footprint.
+ rect(f.x+3,f.y+4,f.w,f.h,'#303d3355',10);
+ rect(f.x,f.y,f.w,f.h,lawn,10);
+ ctx.strokeStyle=wear===3?'#676d52':'#6a9764';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(f.x,f.y,f.w,f.h,10);ctx.stroke();
+ // Walkway and a ring of planted courtyards.
+ circle(cx,cy,108,wear===3?'#b4aa8d':'#d8d7b8');
+ circle(cx,cy,67,lawn);
+ for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;line(cx+Math.cos(a)*38,cy+Math.sin(a)*38,cx+Math.cos(a)*69,cy+Math.sin(a)*69,'#e9dfc4',7);
+ }
+ // Sports lawn visible in the open centre.
+ rect(cx-31,cy-21,62,42,'#416f42',4);rect(cx-27,cy-17,54,34,'#69a45d',2);
+ ctx.strokeStyle='#eef4db';ctx.lineWidth=1.25;ctx.strokeRect(cx-24,cy-14,48,28);line(cx,cy-14,cx,cy+14,'#eef4db',1);
+ ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.stroke();
+ for(let side of [-1,1]){ctx.strokeRect(cx+side*24-(side>0?8:0),cy-6,8,12);}
+ // Garden trees and pools confined to the circular courtyard.
+ for(let i=0;i<12;i++){
+    const a=i*Math.PI/6+.12,r=i%2?52:45,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    circle(x+2,y+2,7,'#40574344');circle(x,y,7,wear===3?'#69734b':'#4c8f55');circle(x-2,y-2,4,wear===3?'#9e9a68':'#8ec776');
+ }
+ rect(cx-46,cy+22,17,9,wear===3?'#729294':'#79b5c2',4);
+ rect(cx+29,cy-34,18,9,wear===3?'#729294':'#79b5c2',4);
+ // Five curved wings, with a wide opening towards the south entrance.
+ const from=Math.PI/2+.20,to=Math.PI/2+Math.PI*2-.20,span=(to-from)/5;
+ const wings=[{name:'病院',icon:'＋',tint:'#cc6a68'},{name:'老人ホーム',icon:'',tint:'#e0ac62'},{name:'温泉宿泊',icon:'',tint:'#81a06e'},{name:'商業施設',icon:'',tint:'#719fc5'},{name:'娯楽施設',icon:'',tint:'#b39bc2'}];
+ function band(start,end,outer,inner,color,oy=0){
+   ctx.beginPath();ctx.arc(cx,cy+oy,outer,start,end);ctx.arc(cx,cy+oy,inner,end,start,true);ctx.closePath();ctx.fillStyle=color;ctx.fill();
+ }
+ for(let i=0;i<5;i++){
+   const a=from+i*span+.035,b=from+(i+1)*span-.035,mid=(a+b)/2,wing=wings[i];
+   band(a,b,100,63,'#455e544d',5);
+   band(a,b,98,61,glass,4);
+   band(a,b,98,65,roof,0);
+   band(a,b,98,94,'#b3c49f');
+   band(a,b,69,65,wing.tint);
+   // A dark inner façade and individual windows give the ring a building-like appearance.
+   for(let j=0;j<9;j++){
+     const wa=a+(b-a)*(j+.5)/9;
+     const x=cx+Math.cos(wa)*63,y=cy+Math.sin(wa)*63+3;
+     circle(x,y,1.8,glass);
+   }
+   const lx=cx+Math.cos(mid)*81,ly=cy+Math.sin(mid)*81;
+   label(wing.name,lx,ly,10,'#34433d');
+   if(wear===3){const da=a+(b-a)*.18;band(da,da+.14,92,80,'#8c826a');}
+ }
+ // Entrance promenade, sign and three matching colour marks.
+ rect(cx-15,cy+65,30,f.y+f.h-(cy+65)+3,'#e5dfc9',3);
+ rect(cx-98,f.y+3,196,20,wear===3?'#ded5be':'#f5f3e5',4);
+ label('大規模ケアキャンパス',cx,f.y+13,13,'#274c3d');
+ rect(cx-52,f.y+f.h-28,104,25,full?'#424b49':'#fffdf6',6);
+ for(let i=0;i<3;i++)circle(cx-40+i*10,f.y+f.h-15,4,COLORS[i]);
+ label(f.count+' / '+f.cap,cx+15,f.y+f.h-15,15,full?'#fff':'#243b35');
+ circle(f.entrance.x,f.entrance.y,9,full?'#686e65':'#fff');label('↓',f.entrance.x,f.entrance.y,13,full?'#fff':'#385843');
+}
+function drawRain(){
+ rect(0,0,W,H,'#4a627436');
+ for(let i=0;i<135;i++){
+   const x=(weatherNoise(i+1000)*W-elapsed*30%W+W)%W,y=(weatherNoise(i+2000)*H+elapsed*360)%H;
+   line(x,y,x-5,y+17,'#dceef19c',1.4);
+ }
+ // The circle indicates the distance at which type can be identified.
+ ctx.beginPath();ctx.arc(player.x,player.y,RAIN_VISIBILITY,0,Math.PI*2);
+ ctx.strokeStyle='#dceef1b0';ctx.lineWidth=1.5;ctx.setLineDash([5,7]);ctx.stroke();ctx.setLineDash([]);
+}
+function draw(){
+ const wear=rate===10?0:rate===25?1:3;
+ const palette=wear===0?{ground:'#dcebc1',side:'#d4d8cf',road:'#919da5',lane:'#f4f4e6',roof:['#d8ab8b','#e0c48e','#9ebdc9','#d0a0a2'],park:'#a9d58f',path:'#eee4c6',tree:'#4f9953',leaf:'#83c96d'}:wear===1?{ground:'#d2dbb4',side:'#bfc0ac',road:'#858b8b',lane:'#d8d9ce',roof:['#c4a58b','#c6b78e','#a3b1b1','#ba9c99'],park:'#a6bf83',path:'#ded1ab',tree:'#72954f',leaf:'#9db66a'}:{ground:'#96856b',side:'#968d7c',road:'#62635e',lane:'#a6a292',roof:['#806350','#8d7d5b','#697674','#806c65'],park:'#837d50',path:'#a68f6e',tree:'#6d6444',leaf:'#9c8b57'};
+ rect(0,0,W,H,palette.ground);
+ // The hardest city has visible bare ground and eroded lots; clean city has none.
+ if(wear===3){for(let i=0;i<110;i++){let x=weatherNoise(i+901)*W,y=weatherNoise(i+1701)*H;circle(x,y,5+weatherNoise(i+300)*11,i%2?'#78654f77':'#ba9b6c77');}}
+ for(let x of xs){rect(x-20,0,40,H,palette.side);rect(x-14,0,28,H,palette.road);}
+ for(let y of ys){rect(0,y-20,W,40,palette.side);rect(0,y-14,W,28,palette.road);}
+ ctx.setLineDash(wear===3?[4,20]:[10,12]);for(let x of xs)line(x,0,x,H,palette.lane,wear===0?1.6:1);for(let y of ys)line(0,y,W,y,palette.lane,wear===0?1.6:1);ctx.setLineDash([]);
+ for(let x of xs)for(let y of ys)rect(x-13,y-13,26,26,palette.road);
+ if(wear>0)for(let i=0;i<(wear===1?12:90);i++){
+   const vertical=i%2===0,x=vertical?xs[i%xs.length]-7:25+weatherNoise(i+99)*(W-50),y=vertical?25+weatherNoise(i+15)*(H-50):ys[i%ys.length]-7;
+   if(wear===3){rect(x-4,y-3,9,11,'#45443c',2);crack(x,y,1.05+weatherNoise(i+9)*.6,'#292b27');}
+   else crack(x,y,.55+weatherNoise(i+9)*.25,'#605b50');
+ }
+ for(let b of buildings){
+   rect(b.x+3,b.y+5,b.w,b.h,'#3b4b3a45',5);rect(b.x,b.y,b.w,b.h,palette.roof[b.style],4);
+   rect(b.x+5,b.y+5,b.w-10,b.h-10,wear===3?'#ffffff0f':'#fff3',3);
+   line(b.x+5,b.y+b.h/2,b.x+b.w-5,b.y+b.h/2,wear===3?'#42392d99':'#ffffff90',2);
+   rect(b.x+b.w/2-9,b.y+b.h-14,18,14,wear===3?'#4b4941':'#667e79',2);
+   roughRoof(b,wear);
+ }
+ for(let p of parks){
+   rect(p.x,p.y,p.w,p.h,palette.park,7);rect(p.x+12,p.y+41,p.w-24,10,palette.path,4);
+   if(wear===3){crack(p.x+36,p.y+36,.7,'#65523c');circle(p.x+45,p.y+16,12,'#a48860');circle(p.x+30,p.y+75,10,'#aa956e');}
+   for(let [a,b] of [[20,20],[70,19],[24,75],[68,73]]){
+     if(wear===3&&a!==70){const x=p.x+a,y=p.y+b;line(x,y+9,x,y-9,'#50412f',4);line(x,y-3,x-8,y-10,'#50412f',3);line(x,y,x+9,y-7,'#50412f',3);line(x,y-6,x+4,y-14,'#50412f',2);}
+     else{circle(p.x+a+3,p.y+b+4,12,'#3c603c4d');circle(p.x+a,p.y+b,12,palette.tree);circle(p.x+a-3,p.y+b-3,7,palette.leaf);}
+   }
+ }
+ for(let f of facilities){if(f.type===-1){drawCampus(f,wear);continue;}let big=false,base=COLORS[f.type],full=f.count===f.cap;
+ rect(f.x+4,f.y+5,f.w,f.h,'#39564245',6);rect(f.x,f.y,f.w,f.h,base,7);if(wear>0)rect(f.x,f.y,f.w,f.h,wear===3?'#57402f66':'#6a5d4914',7);roughRoof(f,wear,true);
+ ctx.strokeStyle=big?'#35745b':DARK[f.type];ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(f.x,f.y,f.w,f.h,7);ctx.stroke();
+ if(big){for(let i=0;i<3;i++)rect(f.x+7+i*((f.w-14)/3),f.y+7,(f.w-14)/3-2,15,COLORS[i],2);label('集約施設',f.x+f.w/2,f.y+34,14,'#28513e');}
+ else{label(SYMBOL[f.type]+' '+NAMES[f.type]+'施設',f.x+f.w/2,f.y+22,14,f.type===1?'#553b07':'#fff');}
+ const y=f.y+(big?58:49);rect(f.x+7,y-13,f.w-14,26,full?'#424b49':'#fffdf6',5);label(f.count+' / '+f.cap,f.x+f.w/2,y,16,full?'#fff':'#243b35');
+ rect(f.x+f.w/2-14,f.y+f.h-11,28,11,big?'#35745b':DARK[f.type],2);
+ circle(f.entrance.x,f.entrance.y,8,full?'#686e65':'#fff');label('↓',f.entrance.x,f.entrance.y,12,full?'#fff':'#385843');}
+ for(const b of closures)drawClosure(b);
+ for(const p of player.carrying){let targets=facilities.filter(f=>(f.type===-1||f.type===p.type)&&f.count<f.cap);let target=targets.sort((a,b)=>dist(player,a.entrance)-dist(player,b.entrance))[0];if(target){ctx.setLineDash([5,7]);line(player.x,player.y,target.entrance.x,target.entrance.y,DARK[p.type]+'99',2);ctx.setLineDash([]);ctx.strokeStyle=DARK[p.type];ctx.lineWidth=3;ctx.beginPath();ctx.arc(target.entrance.x,target.entrance.y,13,0,2*Math.PI);ctx.stroke();}}
+ if(whistlePulse&&elapsed<whistlePulse.until){
+   const {x,y,start,until}=whistlePulse,progress=(elapsed-start)/WHISTLE_DURATION;
+   ctx.beginPath();ctx.arc(x,y,WHISTLE_RANGE,0,Math.PI*2);ctx.fillStyle='rgba(112,222,241,'+(0.18*(1-progress))+')';ctx.fill();
+   ctx.strokeStyle='rgba(48,188,224,'+(0.9-0.6*progress)+')';ctx.lineWidth=3;ctx.stroke();
+ }
+ if(raining)drawRain();
+ for(const c of cars)drawCar(c);
+ for(let p of people){person(p);if(frozen(p))drawFrozen(p);}
+ person(player,true);
+ for(const p of people)if(p.emergency)drawWarning(p);
+ for(const m of accidentMarks){ctx.strokeStyle='#c34b35';ctx.lineWidth=2;ctx.beginPath();ctx.arc(m.x,m.y,15+8*(1-(m.until-elapsed)/1.7),0,Math.PI*2);ctx.stroke();rect(m.x-16,m.y-27,32,17,'#fff4ec',4);label('−'+ACCIDENT_PENALTY,m.x,m.y-18,13,'#a82e25');}
+
+}
+function loop(ts){let dt=lastTs?Math.min((ts-lastTs)/1000,.05):0;lastTs=ts;if(state==='playing')tick(dt);draw();requestAnimationFrame(loop);}
+const keyName=k=>k.length===1?k.toLowerCase():k;const valid=k=>['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(k);
+window.addEventListener('keydown',e=>{let k=keyName(e.key);if(valid(k)){e.preventDefault();if(state==='playing')held.add(k)}else if(e.code==='Space'||e.key===' '){if(state==='playing'){e.preventDefault();if(!e.repeat)blowWhistle();}}else if(e.key==='Escape'&&(state==='playing'||state==='paused'))pause();});window.addEventListener('keyup',e=>held.delete(keyName(e.key)));window.addEventListener('blur',()=>{held.clear();releaseJoystick();if(state==='playing')pause()});
+for(const surface of [canvas,$('touchZone')]){
+ surface.addEventListener('pointerdown',beginJoystick,{passive:false});
+ surface.addEventListener('lostpointercapture',e=>{if(e.pointerId===joystick.pointerId)releaseJoystick();});
+ surface.addEventListener('contextmenu',e=>e.preventDefault());
+}
+window.addEventListener('pointermove',moveJoystick,{passive:false});
+for(const kind of ['pointerup','pointercancel'])window.addEventListener(kind,e=>{if(e.pointerId===joystick.pointerId)releaseJoystick();});
+window.addEventListener('resize',releaseJoystick);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseJoystick();held.clear();if(state==='playing')pause();}});
+document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{const r=Number(b.dataset.rate);if(rate!==r)reset(mode,r)});
+$('large').onclick=()=>{if(mode!=='large')reset('large')};$('small').onclick=()=>{if(mode!=='small')reset('small')};$('start').onclick=start;$('whistle').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.cancelable)e.preventDefault();e.stopPropagation();blowWhistle();},{passive:false});
+$('whistle').onclick=e=>{if(!e||e.detail===0)blowWhistle();};$('pause').onclick=pause;$('reset').onclick=()=>reset();
+reset();requestAnimationFrame(loop);
+</script></body></html>
